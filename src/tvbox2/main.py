@@ -22,6 +22,8 @@ def sigterm_handler(_signo, _stack_frame):
     raise TermException
 
 def main():
+    pwint('Starting tvbox...')
+
     # register SI
     signal.signal(signal.SIGTERM, sigterm_handler)
 
@@ -54,6 +56,16 @@ def main():
 
         signal.signal(signal.SIGUSR1, sigusr1_handler)
         signal.signal(signal.SIGUSR2, sigusr2_handler)
+
+        # IR remote
+        if config['lirc_enabled']:
+            from . import lirc_subsystem
+            lirc_subsystem.start(_tvbox)
+
+        # Raspberry PI GPIO
+        if config['gpiozero_enabled']:
+            from . import gpiozero_subsystem
+            gpiozero_subsystem.start(_tvbox)
 
         event_loop.run_forever()
 
