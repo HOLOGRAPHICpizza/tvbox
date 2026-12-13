@@ -3,3 +3,10 @@ last-channel.txt
 *.log
 /test/
 /lirc*/
+.venv
+/build/
+__pycache__
+*.swp
+*auto_save*
+*autosave*
+*.egg-info

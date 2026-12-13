@@ -1,0 +1,73 @@
+from .tvbox import TVBox
+from . import load_config
+from . import load_channels
+from .shared import *
+
+import signal
+import asyncio
+
+class TermException(Exception):
+    pass
+
+def custom_exception_handler(loop: asyncio.AbstractEventLoop, context: dict):
+    # first, handle with default handler
+    loop.default_exception_handler(context)
+
+    #exception = context.get('exception')
+    pwint_err(context)
+    loop.stop()
+    sys.exit(1)
+
+def sigterm_handler(_signo, _stack_frame):
+    raise TermException
+
+def main():
+    # register SI
+    signal.signal(signal.SIGTERM, sigterm_handler)
+
+    # load config
+    config = load_config.load_config()
+
+    # load state
+    state = load_config.load_state()
+
+    # load channels
+    channels = load_channels.load_channels(Path(config['media_dir']).expanduser(), state)
+
+    # create event loop
+    event_loop = asyncio.get_event_loop()
+    event_loop.set_debug(False)
+    event_loop.set_exception_handler(custom_exception_handler)
+
+    # create main tvbox object
+    _tvbox = TVBox(event_loop, config, state, channels)
+
+    try:
+        _tvbox.start()
+
+        # register signals
+        def sigusr1_handler(_signo, _stack_frame):
+            _tvbox.next_channel()
+
+        def sigusr2_handler(_signo, _stack_frame):
+            _tvbox.prev_channel()
+
+        signal.signal(signal.SIGUSR1, sigusr1_handler)
+        signal.signal(signal.SIGUSR2, sigusr2_handler)
+
+        event_loop.run_forever()
+
+    except KeyboardInterrupt:
+        pwint('Caught SIGINT, tvbox exiting.')
+
+    except TermException:
+        pwint('Caught SIGTERM, tvbox exiting.')
+
+    finally:
+        # Stop playback and release resources
+        if _tvbox.vlc_player is not None:
+            _tvbox.vlc_player.stop()
+            if _tvbox.vlc_media_instance is not None:
+                _tvbox.vlc_media_instance.release()
+            _tvbox.vlc_player.release()
+        event_loop.close()
