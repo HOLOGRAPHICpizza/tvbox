@@ -1,10 +1,10 @@
 from .tvbox import TVBox
 from . import load_config
-from . import load_channels
 from .shared import *
 
 import signal
 import asyncio
+import argparse
 
 class TermException(Exception):
     pass
@@ -24,7 +24,12 @@ def sigterm_handler(_signo, _stack_frame):
 def main():
     pwint('Starting tvbox...')
 
-    # register SI
+    # Parse arguments
+    parser = argparse.ArgumentParser(description='tvbox by Peak 15 Labs')
+    parser.add_argument('--no_splash', action='store_true', help='Skip splash screen.')
+    args = parser.parse_args()
+
+    # register SIGTERM
     signal.signal(signal.SIGTERM, sigterm_handler)
 
     # load config
@@ -33,16 +38,13 @@ def main():
     # load state
     state = load_config.load_state()
 
-    # load channels
-    channels = load_channels.load_channels(Path(config['media_dir']).expanduser(), state)
-
     # create event loop
     event_loop = asyncio.get_event_loop()
     event_loop.set_debug(False)
     event_loop.set_exception_handler(custom_exception_handler)
 
     # create main tvbox object
-    _tvbox = TVBox(event_loop, config, state, channels)
+    _tvbox = TVBox(event_loop, config, state, args)
 
     try:
         _tvbox.start()

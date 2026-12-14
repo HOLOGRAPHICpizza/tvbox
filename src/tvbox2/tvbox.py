@@ -3,13 +3,25 @@ import threading
 import re
 import json
 import random
+import subprocess
 
 import vlc
+import importlib.resources
 
 from .shared import *
 from . import load_config
+from . import load_channels
 
 CLOSE_TO_START_TIME = 8
+
+def is_clock_synchronized():
+    result = subprocess.run(
+        ["timedatectl", "show", "--property=NTPSynchronized", "--value"],
+        capture_output=True,
+        text=True,
+        check=True
+    )
+    return result.stdout.strip() == "yes"
 
 class TVBox(object):
     event_loop: asyncio.AbstractEventLoop
@@ -19,11 +31,12 @@ class TVBox(object):
     current_channel_num: int
     vlc_instance: vlc.Instance
 
-    def __init__(self, event_loop: asyncio.AbstractEventLoop, config: dict, state: dict, channels: list[Channel]):
+    def __init__(self, event_loop: asyncio.AbstractEventLoop, config: dict, state: dict, args):
         self.event_loop = event_loop
         self.config = config
         self.state = state
-        self.channels = channels
+        self.args = args
+        self.channels = []
         self.current_channel_num = 1
 
         self.vlc_player = None
@@ -34,6 +47,20 @@ class TVBox(object):
         self.vlc_instance = vlc.Instance('--no-spu') # subtitles disabled
         self.vlc_player = self.vlc_instance.media_player_new()
 
+        # splash screen
+        if not self.args.no_splash:
+            self.splash_screen()
+            time.sleep(self.config['splash_min'])
+            # block for up to splash_max time to wait for time to sync
+            for _ in range(self.config['splash_max']):
+                if is_clock_synchronized():
+                    break
+                else:
+                    time.sleep(1)
+
+        # load channels
+        self.channels = load_channels.load_channels(Path(self.config['media_dir']).expanduser(), self.state)
+
         # start playback
         self.play_channel(self.state['last_channel'])
 
@@ -43,6 +70,32 @@ class TVBox(object):
 
     def current_channel(self):
         return self.channels[self.current_channel_num]
+
+    def set_fullscreen_maybe(self):
+        if self.config['fullscreen']:
+            _delay = 0.2
+            while _delay <= 4.0:
+                self.event_loop.call_later(_delay, self.event_loop.call_soon_threadsafe, self.vlc_player.set_fullscreen, True)
+                _delay = _delay + 0.2
+
+    def set_vlc_media(self, filename: str):
+        vlc_media_instance = self.vlc_instance.media_new(filename)
+        if self.config['vaapi_enabled']:  # need this to work on skylake
+            vlc_media_instance.add_option(':avcodec-hw=vaapi')
+        self.vlc_player.set_media(vlc_media_instance)
+
+    def splash_screen(self):
+        assert threading.current_thread() == threading.main_thread()
+
+        pwint('Displaying splash screen...')
+
+        splash = importlib.resources.files("tvbox2.resources").joinpath("tvbox-splash.png")
+        with importlib.resources.as_file(splash) as path:
+            self.set_vlc_media(str(path))
+
+        self.vlc_player.play()
+
+        self.set_fullscreen_maybe()
 
     def play_file(self, filename: str):
         assert threading.current_thread() == threading.main_thread()
@@ -55,10 +108,7 @@ class TVBox(object):
         if self.vlc_media_instance is not None:
             self.vlc_media_instance.release()
 
-        vlc_media_instance = self.vlc_instance.media_new(filename)
-        if self.config['vaapi_enabled']:  # need this to work on skylake
-            vlc_media_instance.add_option(':avcodec-hw=vaapi')
-        self.vlc_player.set_media(vlc_media_instance)
+        self.set_vlc_media(filename)
 
         self.vlc_player.play()
 
@@ -99,11 +149,7 @@ class TVBox(object):
         self.event_loop.call_later(self.config['pause_delay'], self.event_loop.call_soon_threadsafe, self.pause_vlc_maybe)
         self.event_loop.call_later(self.config['pause_delay'] + 1.0, self.event_loop.call_soon_threadsafe, self.pause_vlc_maybe)
 
-        if self.config['fullscreen']:
-            _delay = 0.2
-            while _delay <= 4.0:
-                self.event_loop.call_later(_delay, self.event_loop.call_soon_threadsafe, self.vlc_player.set_fullscreen, True)
-                _delay = _delay + 0.2
+        self.set_fullscreen_maybe()
 
     def play_channel(self, channel_num: int):
         assert threading.current_thread() == threading.main_thread()
