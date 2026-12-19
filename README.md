@@ -40,7 +40,7 @@ dtoverlay=gpio-ir,gpio_pin=24
 
 [LIRC](https://www.lirc.org/) and gpiozero are optional dependencies. Some potentially useful files for getting LIRC working are in `external_config_files/lirc`. See [my lirc readme file](external_config_files/lirc/README.txt).
 
-- Example install on Debian 13 arm64 (Raspberry Pi) with lirc and gpiozero enabled using pipx:
+Example install on Debian 13 arm64 (Raspberry Pi) with lirc and gpiozero enabled using pipx:
 ```
 # Install dependencies
 sudo apt install pipx ffmpeg lirc

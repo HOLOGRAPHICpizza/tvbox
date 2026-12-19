@@ -1,5 +1,2 @@
-- make seven_seg_thread exit cleanly?
 - add description to readme about how the experience actually is, how channel surfing works and stuff
-- update readme
 - overhaul channel loading
-- rewrite irtvboxlaunch

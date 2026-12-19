@@ -27,6 +27,7 @@ class TVBox(object):
     event_loop: asyncio.AbstractEventLoop
     config: dict
     state: dict
+    running: bool
     channels: list[Channel]
     current_channel_num: int
     vlc_instance: vlc.Instance
@@ -60,6 +61,8 @@ class TVBox(object):
         # media end handler
         event_manager = self.vlc_player.event_manager()
         event_manager.event_attach(vlc.EventType.MediaPlayerEndReached, self.media_end_handler)
+
+        self.running = True
 
     def current_channel(self):
         return self.channels[self.current_channel_num]

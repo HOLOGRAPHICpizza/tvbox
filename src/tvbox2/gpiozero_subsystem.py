@@ -42,7 +42,7 @@ def set_segments(numeral: str):
 
 def seven_seg_loop(tvbox: TVBox):
     first_digit = True
-    while True:
+    while tvbox.running:
         num_str = str(tvbox.current_channel_num).rjust(2, ' ')
 
         if first_digit:
@@ -66,6 +66,6 @@ def start(tvbox: TVBox):
     prev_button.when_pressed = tvbox.prev_channel
 
     # 7-segment display
-    seven_seg_thread = threading.Thread(group=None, target=seven_seg_loop, name='seven_seg_thread')
+    seven_seg_thread = threading.Thread(group=None, target=seven_seg_loop, name='seven_seg_thread', args=[tvbox])
     seven_seg_thread.daemon = True
     seven_seg_thread.start()
