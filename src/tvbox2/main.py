@@ -65,23 +65,31 @@ def main():
             lirc_subsystem.start(_tvbox)
 
         # Raspberry PI GPIO
-        if config['gpiozero_enabled']:
-            from . import gpiozero_subsystem
-            gpiozero_subsystem.start(_tvbox)
+        #if config['gpiozero_enabled']:
+        #    from . import gpiozero_subsystem
+        #    gpiozero_subsystem.start(_tvbox)
 
         event_loop.run_forever()
 
     except KeyboardInterrupt:
-        pwint('Caught SIGINT, tvbox exiting.')
+        pwint('Caught SIGINT, tvbox exiting...')
 
     except TermException:
-        pwint('Caught SIGTERM, tvbox exiting.')
+        pwint('Caught SIGTERM, tvbox exiting...')
 
     finally:
         # Stop playback and release resources
         if _tvbox.vlc_player is not None:
+            pwint('Attempting to exit fullscreen...')
+            _tvbox.vlc_player.set_fullscreen(False)
+            time.sleep(config['pause_delay'])
+            pwint('Stopping vlc player...')
             _tvbox.vlc_player.stop()
+            time.sleep(config['pause_delay'])
             if _tvbox.vlc_media_instance is not None:
+                pwint('Releasing vlc media instance...')
                 _tvbox.vlc_media_instance.release()
+            pwint('Releasing vlc player...')
             _tvbox.vlc_player.release()
+        pwint('Closing event loop...')
         event_loop.close()

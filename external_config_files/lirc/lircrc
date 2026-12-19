@@ -16,11 +16,11 @@ begin
 	config = systemd-run --user ~/tvbox/irtvboxlaunch
 end
 
-begin
-	prog = irexec
-	button = KEY_2
-	config = tail -n 100 ~/tvbox/tvbox.log > ~/tvbox/log_dumps/`date +%s`.log; logger "tvbox log dumped"; notify-send "tvbox log dumped"
-end
+#begin
+#	prog = irexec
+#	button = KEY_2
+#	config = tail -n 100 ~/tvbox/tvbox.log > ~/tvbox/log_dumps/`date +%s`.log; logger "tvbox log dumped"; notify-send "tvbox log dumped"
+#end
 
 begin
 	prog = irexec

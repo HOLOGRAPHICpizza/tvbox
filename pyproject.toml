@@ -7,16 +7,18 @@ name = "tvbox2"
 version = "2.0.0"
 description = "tvbox by Peak 15 Labs"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.11"
 license = {text = "CC-BY-NC-4.0"}
 authors = [
     {name = "Michael Craft"},
     {name = "Jason D. Ozubko"}
 ]
 dependencies = [
-    "python-vlc>=3.0.0",
-    "gpiozero>=2.0.1"
+    "python-vlc>=3.0.0"
 ]
+
+[project.optional-dependencies]
+gpiozero = ["gpiozero>=2.0.1"]
 
 [project.scripts]
 tvbox = "tvbox2.main:main"

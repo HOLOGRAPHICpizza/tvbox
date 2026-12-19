@@ -50,13 +50,6 @@ class TVBox(object):
         # splash screen
         if not self.args.no_splash:
             self.splash_screen()
-            time.sleep(self.config['splash_min'])
-            # block for up to splash_max time to wait for time to sync
-            for _ in range(self.config['splash_max']):
-                if is_clock_synchronized():
-                    break
-                else:
-                    time.sleep(1)
 
         # load channels
         self.channels = load_channels.load_channels(Path(self.config['media_dir']).expanduser(), self.state)
@@ -91,11 +84,27 @@ class TVBox(object):
 
         splash = importlib.resources.files("tvbox2.resources").joinpath("tvbox-splash.png")
         with importlib.resources.as_file(splash) as path:
-            self.set_vlc_media(str(path))
+            vlc_media_instance = self.vlc_instance.media_new(path)
+            vlc_media_instance.add_option(":image-duration=3600")
+            self.vlc_player.set_media(vlc_media_instance)
+            self.vlc_player.play()
 
-        self.vlc_player.play()
-
-        self.set_fullscreen_maybe()
+            if self.config['fullscreen']:
+                time.sleep(self.config['pause_delay'])
+                self.vlc_player.set_fullscreen(True)
+            
+            time.sleep(self.config['splash_min'])
+            
+            # block for up to splash_max time to wait for time to sync
+            for _ in range(self.config['splash_max']):
+                if is_clock_synchronized():
+                    break
+                else:
+                    time.sleep(1)
+            
+            self.vlc_player.set_fullscreen(False)
+            time.sleep(self.config['pause_delay'])
+            self.vlc_player.stop()
 
     def play_file(self, filename: str):
         assert threading.current_thread() == threading.main_thread()

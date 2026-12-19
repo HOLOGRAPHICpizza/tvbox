@@ -36,34 +36,36 @@ dtoverlay=gpio-shutdown,gpio_pin=3
 dtoverlay=gpio-ir,gpio_pin=24
 ```
 
-## Software Dependencies:
-
-- python-vlc
-- X11 (doesn't work well on wayland)
-- ffprobe
-- lxterminal
-- feh
-- wmctrl
-- libnotify-bin (and a notification daemon)
-- bash
-- lirc (optional)
-- gpiozero (optional)
-
-Probably more. "It works on my machines." lol
-
 ## Software Instructions:
 
-- (optional) Get [LIRC](https://www.lirc.org/) working. Some potentially useful files are in `external_config_files/lirc`. See [my lirc readme file](external_config_files/lirc/README.txt).
+[LIRC](https://www.lirc.org/) and gpiozero are optional dependencies. Some potentially useful files for getting LIRC working are in `external_config_files/lirc`. See [my lirc readme file](external_config_files/lirc/README.txt).
 
+- Example install on Debian 13 arm64 (Raspberry Pi) with lirc and gpiozero enabled using pipx:
+```
+# Install dependencies
+sudo apt install pipx ffmpeg lirc
 
-- Install dependencies.
+# Get LIRC working first. (see above note)
 
+# Symlink to fix packaging bug and make lirc python package available (pay attention to architecture, this is for arm64)
+sudo ln -s /usr/lib/aarch64-linux-gnu/python3.12/dist-packages/lirc /usr/lib/python3/dist-packages/lirc
 
-- Put the tvbox directory wherever you like, such as `~/tvbox`.
+# Download tvbox
+git clone https://github.com/HOLOGRAPHICpizza/tvbox.git
 
+# Install with pipx, -e is optional to allow editing in place for development, --system-site-packages is required for lirc.
+# This will automatically install dependencies python-vlc and gpiozero. (Omit [gpiozero] to not install gpiozero support.)
+pipx install -e --system-site-packages ./tvbox[gpiozero]
 
-- Copy `tvboxrc.example` to `$XDG_CONFIG_HOME/tvboxrc` or `~/.config/tvboxrc` and customise.
+# Run tvbox for the first time to generate default config file (assumes pipx bin is on your PATH, pipx will have printed a warning if it is not, may need to log out and back in)
+tvbox
 
+# Edit config file to your taste
+nano ~/.config/tvbox.toml
+
+# Now generate channel files, see instructions below. (Future versions will auto-generate.)
+
+```
 
 - Create a directory for your channel files, such as `~/tvbox_media/channels`. Channel files can also be stored throughout your media collection, they do not need to be stored all in the same directory. tvbox will walk the entire directory tree specified by `$TVBOX_CHANNELS_DIR`.
 
