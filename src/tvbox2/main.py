@@ -78,20 +78,6 @@ def main():
         pwint('Caught SIGTERM, tvbox exiting...')
 
     finally:
-        #TODO: move some of this code into a tvbox.stop() method
-        _tvbox.running = False
-        # Stop playback and release resources
-        if _tvbox.vlc_player is not None:
-            pwint('Attempting to exit fullscreen...')
-            _tvbox.vlc_player.set_fullscreen(False)
-            time.sleep(config['pause_delay'])
-            pwint('Stopping vlc player...')
-            _tvbox.vlc_player.stop()
-            time.sleep(config['pause_delay'])
-            if _tvbox.vlc_media_instance is not None:
-                pwint('Releasing vlc media instance...')
-                _tvbox.vlc_media_instance.release()
-            pwint('Releasing vlc player...')
-            _tvbox.vlc_player.release()
+        _tvbox.stop()
         pwint('Closing event loop...')
         event_loop.close()

@@ -64,6 +64,22 @@ class TVBox(object):
 
         self.running = True
 
+    def stop(self):
+        self.running = False
+        # Stop playback and release resources
+        if self.vlc_player is not None:
+            pwint('Attempting to exit fullscreen...')
+            self.vlc_player.set_fullscreen(False)
+            time.sleep(self.config['pause_delay'])
+            pwint('Stopping vlc player...')
+            self.vlc_player.stop()
+            time.sleep(self.config['pause_delay'])
+            if self.vlc_media_instance is not None:
+                pwint('Releasing vlc media instance...')
+                self.vlc_media_instance.release()
+            pwint('Releasing vlc player...')
+            self.vlc_player.release()
+
     def current_channel(self):
         return self.channels[self.current_channel_num]
 

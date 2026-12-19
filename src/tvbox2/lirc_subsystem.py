@@ -7,7 +7,7 @@ def ir_loop(tvbox: TVBox):
     # get IR command
     # keypress format = (hexcode, repeat_num, command_key, remote_id)
     with lirc.RawConnection() as conn:
-        while True:
+        while tvbox.running:
             keypress = conn.readline()  # blocking read
             sequence = keypress.split()[1]
             command = keypress.split()[2]
